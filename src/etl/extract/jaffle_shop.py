@@ -77,11 +77,14 @@ def _validate(path: Path, table: str) -> int:
 
 
 def land(
-    dest_dir: Path,
+    dest_dir: Path | str,
     tables: list[str] | None = None,
-    source_dir: Path | None = None,
+    source_dir: Path | str | None = None,
 ) -> list[LandedTable]:
     """Copy or download the requested tables into `dest_dir` and validate them."""
+    dest_dir = Path(dest_dir).expanduser()
+    source_dir = Path(source_dir).expanduser() if source_dir is not None else None
+
     selected = tables or list(SOURCE_FILES)
     unknown = sorted(set(selected) - set(SOURCE_FILES))
     if unknown:
@@ -96,9 +99,15 @@ def land(
         if source_dir is not None:
             src = source_dir / filename
             if not src.is_file():
-                raise FileNotFoundError(f"Local seed not found: {src}")
-            shutil.copyfile(src, dest)
-            logger.info("landed %-9s <- %s", table, src)
+                raise FileNotFoundError(
+                    f"Local seed not found: {src}. Expected {filename} in {source_dir} "
+                    "(drop --source-dir to download the pinned originals instead)."
+                )
+            if src.resolve() == dest.resolve():
+                logger.info("landed %-9s <- %s (already in place)", table, src)
+            else:
+                shutil.copyfile(src, dest)
+                logger.info("landed %-9s <- %s", table, src)
         else:
             url = f"{REMOTE_BASE_URL}/{filename}"
             _download(url, dest)

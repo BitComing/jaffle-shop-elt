@@ -16,6 +16,21 @@ def test_land_copies_and_counts_rows(seed_dir: Path, tmp_path: Path) -> None:
     assert (tmp_path / "landing" / "raw_orders.csv").is_file()
 
 
+def test_land_accepts_string_paths(seed_dir: Path, tmp_path: Path) -> None:
+    """CLI flags arrive as strings; land() must coerce them to Path."""
+    landed = jaffle_shop.land(str(tmp_path / "landing"), source_dir=str(seed_dir))
+
+    assert [table.rows for table in landed] == [3, 3, 4]
+
+
+def test_land_in_place_when_source_is_destination(seed_dir: Path) -> None:
+    """Pointing --source-dir at the landing zone must not raise SameFileError."""
+    landed = jaffle_shop.land(seed_dir, source_dir=seed_dir)
+
+    assert [table.rows for table in landed] == [3, 3, 4]
+    assert (seed_dir / "raw_customers.csv").is_file()
+
+
 def test_land_rejects_unexpected_header(seed_dir: Path, tmp_path: Path) -> None:
     (seed_dir / "raw_orders.csv").write_text("id,buyer_id,date\n1,2,2018-01-01\n", encoding="utf-8")
 

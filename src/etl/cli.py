@@ -39,6 +39,14 @@ def _build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _report_error(exc: Exception, verbose: bool) -> int:
+    if verbose:
+        logger.exception("command failed")
+    else:
+        logger.error("%s", exc)
+    return 2
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
     command = args.command or "run"
@@ -48,12 +56,15 @@ def main(argv: list[str] | None = None) -> int:
 
     if command == "extract":
         source_dir = args.source_dir or settings.local_seed_dir
-        landed = jaffle_shop.land(settings.landing_dir, args.table, source_dir)
-        conn = warehouse.connect(settings.duckdb_path)
         try:
-            warehouse.load_raw(conn, landed, run_id)
-        finally:
-            conn.close()
+            landed = jaffle_shop.land(settings.landing_dir, args.table, source_dir)
+            conn = warehouse.connect(settings.duckdb_path)
+            try:
+                warehouse.load_raw(conn, landed, run_id)
+            finally:
+                conn.close()
+        except (FileNotFoundError, ValueError, RuntimeError) as exc:
+            return _report_error(exc, args.verbose)
         return 0
 
     if command == "transform":
@@ -67,7 +78,10 @@ def main(argv: list[str] | None = None) -> int:
         return max(run_dbt(settings, step).returncode for step in steps)
 
     if command == "export":
-        export_mod.export_marts(settings)
+        try:
+            export_mod.export_marts(settings)
+        except (FileNotFoundError, RuntimeError) as exc:
+            return _report_error(exc, args.verbose)
         return 0
 
     options = PipelineOptions(
