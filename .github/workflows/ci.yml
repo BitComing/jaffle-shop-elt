@@ -1,0 +1,36 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Unit tests
+        run: uv run pytest
+
+      - name: End-to-end pipeline
+        run: uv run jaffle-etl run
+
+      - name: Upload marts
+        uses: actions/upload-artifact@v4
+        with:
+          name: marts
+          path: |
+            data/exports/*.parquet
+            data/exports/manifest.json

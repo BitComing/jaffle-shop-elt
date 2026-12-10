@@ -1,0 +1,73 @@
+version: 2
+
+sources:
+  - name: jaffle_shop
+    description: >
+      Raw Jaffle Shop extracts landed by `jaffle-etl extract` (pinned to
+      dbt-labs/jaffle-shop-classic). One row per business entity; dbt only
+      reads from this schema.
+    schema: raw
+    loader: jaffle-etl
+    loaded_at_field: _loaded_at
+    freshness:
+      warn_after: { count: 24, period: hour }
+      error_after: { count: 72, period: hour }
+    tables:
+      - name: customers
+        description: One row per customer as delivered by the source system.
+        columns:
+          - name: id
+            description: Natural key of the customer.
+            data_tests: [unique, not_null]
+          - name: first_name
+            description: Given name, trimmed by staging.
+          - name: last_name
+            description: Family name, trimmed by staging.
+          - name: _loaded_at
+            description: Ingest timestamp written by the loader.
+      - name: orders
+        description: One row per order header.
+        columns:
+          - name: id
+            description: Natural key of the order.
+            data_tests: [unique, not_null]
+          - name: user_id
+            description: Foreign key to `customers.id`.
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('jaffle_shop', 'customers')
+                    field: id
+          - name: order_date
+            description: Calendar date the order was placed.
+            data_tests: [not_null]
+          - name: status
+            description: Order lifecycle status at extract time.
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: "{{ var('order_statuses') }}"
+      - name: payments
+        description: One row per payment applied to an order. Amounts are cents.
+        columns:
+          - name: id
+            description: Natural key of the payment.
+            data_tests: [unique, not_null]
+          - name: order_id
+            description: Foreign key to `orders.id`.
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('jaffle_shop', 'orders')
+                    field: id
+          - name: payment_method
+            description: Tender used for this payment.
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: "{{ var('payment_methods') }}"
+          - name: amount
+            description: Payment amount in cents (integer).
+            data_tests: [not_null]

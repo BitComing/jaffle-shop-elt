@@ -1,0 +1,162 @@
+version: 2
+
+models:
+  - name: dim_customers
+    description: >
+      Customer dimension for BI. One row per customer including customers that
+      never ordered, with lifetime value, order counts, tenure, and lifecycle
+      stage measured as of the latest order date in the dataset.
+    columns:
+      - name: customer_id
+        description: Primary key.
+        data_tests: [unique, not_null]
+      - name: first_name
+        description: Given name from the source system.
+      - name: last_name
+        description: Family name from the source system.
+      - name: full_name
+        description: Display name.
+        data_tests: [not_null]
+      - name: loaded_at
+        description: Ingest timestamp of the latest raw customer extract.
+      - name: first_order_date
+        description: Date of the customer's first order; null when never ordered.
+      - name: most_recent_order_date
+        description: Date of the most recent order; null when never ordered.
+      - name: number_of_orders
+        description: Total orders placed, all statuses.
+        data_tests: [not_null]
+      - name: number_of_completed_orders
+        description: Orders that reached completed status.
+      - name: number_of_returned_orders
+        description: Orders that were returned.
+      - name: lifetime_value_cents
+        description: Completed-order revenue in integer cents.
+      - name: lifetime_value
+        description: Completed-order revenue in dollars.
+        data_tests: [not_null]
+      - name: average_order_value
+        description: Lifetime value divided by completed orders, in dollars.
+      - name: as_of_date
+        description: Reference date used for tenure and recency calculations.
+        data_tests: [not_null]
+      - name: customer_tenure_days
+        description: Days between first order and as_of_date.
+      - name: days_since_last_order
+        description: Days between most recent order and as_of_date.
+      - name: customer_lifecycle_stage
+        description: One of never_ordered, one_time, repeat, loyal.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["never_ordered", "one_time", "repeat", "loyal"]
+  - name: fct_orders
+    description: >
+      Order fact table at one row per order, incrementally maintained with a
+      3-day lookback window. Combines order status with payment totals.
+    columns:
+      - name: order_id
+        description: Primary key.
+        data_tests: [unique, not_null]
+      - name: customer_id
+        description: Foreign key to dim_customers.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_id
+      - name: order_date
+        description: Calendar date the order was placed.
+        data_tests: [not_null]
+      - name: status
+        description: Normalized order status.
+      - name: is_completed
+        description: True when the order reached `completed` status.
+      - name: total_paid
+        description: Total payments applied to the order, in dollars.
+        data_tests: [not_null]
+      - name: payment_methods
+        description: Tenders used for the order, comma separated.
+      - name: is_paid
+        description: True when at least one payment is recorded.
+  - name: mart_revenue_daily
+    description: >
+      Daily revenue mart with a gap-free date spine for dashboards: orders,
+      completed/returned counts, revenue, AOV, new vs returning customers and a
+      trailing 7-day revenue window.
+    columns:
+      - name: order_date
+        description: Calendar date.
+        data_tests: [unique, not_null]
+      - name: orders
+        description: Orders placed on the date, all statuses.
+      - name: completed_orders
+        description: Orders that reached completed status.
+      - name: revenue
+        description: Completed-order revenue in dollars.
+        data_tests: [not_null]
+      - name: average_order_value
+        description: Revenue divided by completed orders.
+      - name: new_customers
+        description: Customers whose first order falls on the date.
+      - name: returning_customers
+        description: Active customers minus new customers on the date.
+      - name: revenue_7d_rolling
+        description: Trailing 7-day revenue including the current date.
+  - name: mart_customer_rfm
+    description: >
+      RFM segmentation for completed orders, scored 1-5 per dimension using
+      ntile buckets, plus a marketing-friendly segment label.
+    columns:
+      - name: customer_id
+        description: Primary key.
+        data_tests: [unique, not_null]
+      - name: recency_days
+        description: Days since the customer's last completed order.
+      - name: frequency
+        description: Number of completed orders.
+      - name: monetary
+        description: Completed-order revenue in dollars.
+      - name: r_score
+        description: Recency quintile score, 5 is most recent.
+        data_tests: [not_null]
+      - name: f_score
+        description: Frequency quintile score, 5 is most frequent.
+        data_tests: [not_null]
+      - name: m_score
+        description: Monetary quintile score, 5 is highest spend.
+        data_tests: [not_null]
+      - name: rfm_segment
+        description: Segment label derived from the three scores.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values:
+                  [
+                    "champions",
+                    "loyal",
+                    "at_risk",
+                    "promising",
+                    "hibernating",
+                    "needs_attention",
+                  ]
+  - name: mart_payment_method_mix
+    description: >
+      Monthly payment tender mix across completed orders, with amount share for
+      each tender.
+    columns:
+      - name: month
+        description: First day of the calendar month.
+        data_tests: [not_null]
+      - name: payment_method
+        description: Tender type.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: "{{ var('payment_methods') }}"
+      - name: amount
+        description: Completed revenue collected through this tender, in dollars.
+      - name: amount_share
+        description: Share of monthly completed revenue for this tender (0-1).

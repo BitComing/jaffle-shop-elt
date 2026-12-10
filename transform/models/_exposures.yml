@@ -1,0 +1,19 @@
+version: 2
+
+exposures:
+  - name: executive_revenue_dashboard
+    label: Executive Revenue Dashboard
+    type: dashboard
+    maturity: high
+    url: https://bi.example.com/dashboards/revenue
+    description: >
+      Downstream BI dashboard built on the exported Parquet marts in
+      `data/exports/`. Breaks down revenue trends, customer segments, and tender
+      mix by month.
+    depends_on:
+      - ref('mart_revenue_daily')
+      - ref('mart_customer_rfm')
+      - ref('mart_payment_method_mix')
+    owner:
+      name: Analytics Engineering
+      email: analytics@example.com

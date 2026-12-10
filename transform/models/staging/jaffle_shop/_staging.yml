@@ -1,0 +1,62 @@
+version: 2
+
+models:
+  - name: stg_customers
+    description: Cleaned customer records, one row per customer.
+    columns:
+      - name: customer_id
+        description: Primary key.
+        data_tests: [unique, not_null]
+      - name: full_name
+        description: Display name built from first and last name.
+        data_tests: [not_null]
+  - name: stg_orders
+    description: Cleaned order headers with status flags, one row per order.
+    columns:
+      - name: order_id
+        description: Primary key.
+        data_tests: [unique, not_null]
+      - name: customer_id
+        description: Foreign key to stg_customers.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_customers')
+                field: customer_id
+      - name: order_date
+        description: Calendar date the order was placed.
+        data_tests: [not_null]
+      - name: status
+        description: Normalized order status.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: "{{ var('order_statuses') }}"
+      - name: is_completed
+        description: True when the order status is `completed`.
+        data_tests: [not_null]
+  - name: stg_payments
+    description: Cleaned payments with both cents and decimal dollar amounts.
+    columns:
+      - name: payment_id
+        description: Primary key.
+        data_tests: [unique, not_null]
+      - name: order_id
+        description: Foreign key to stg_orders.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_orders')
+                field: order_id
+      - name: amount_cents
+        description: Amount in integer cents.
+        data_tests:
+          - not_null
+          - non_negative_value
+      - name: amount
+        description: Amount in dollars (decimal 18,2). Zero-value tenders are valid.
+        data_tests:
+          - not_null
+          - non_negative_value

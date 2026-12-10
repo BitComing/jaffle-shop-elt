@@ -1,0 +1,37 @@
+version: 2
+
+models:
+  - name: int_orders_with_payments
+    description: >
+      Order-level payment aggregates: payment counts, tender list, and total
+      paid in both cents and dollars. One row per order that has payments.
+    columns:
+      - name: order_id
+        description: One row per order.
+        data_tests: [unique, not_null]
+      - name: payment_count
+        description: Number of payment records applied to the order.
+        data_tests: [not_null, positive_value]
+      - name: total_paid_cents
+        description: Sum of payment amounts in cents.
+        data_tests: [not_null]
+      - name: total_paid
+        description: Sum of payment amounts in dollars.
+        data_tests: [not_null]
+      - name: payment_methods
+        description: Comma separated list of tenders used, e.g. `credit_card, gift_card`.
+  - name: int_customer_order_history
+    description: >
+      Per-customer order history: first/last order dates, order counts, and
+      completed-order lifetime value. Customers without orders are excluded here
+      and re-added in `dim_customers`.
+    columns:
+      - name: customer_id
+        description: One row per customer with at least one order.
+        data_tests: [unique, not_null]
+      - name: number_of_orders
+        description: Total orders placed by the customer.
+        data_tests: [not_null, positive_value]
+      - name: lifetime_value
+        description: Completed-order revenue in dollars.
+        data_tests: [not_null]

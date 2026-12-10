@@ -1,0 +1,33 @@
+name: "jaffle_shop_etl"
+version: "1.0.0"
+config-version: 2
+
+profile: "jaffle_shop_etl"
+
+model-paths: ["models"]
+snapshot-paths: ["snapshots"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+vars:
+  payment_methods: ["credit_card", "coupon", "bank_transfer", "gift_card"]
+  order_statuses: ["placed", "shipped", "completed", "returned", "return_pending"]
+
+models:
+  jaffle_shop_etl:
+    +materialized: view
+    staging:
+      +schema: staging
+    intermediate:
+      +schema: intermediate
+    marts:
+      +materialized: table
+      +schema: marts
+
+snapshots:
+  jaffle_shop_etl:
+    +target_schema: snapshots
