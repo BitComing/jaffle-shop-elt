@@ -114,6 +114,7 @@ uv run dbt source freshness --project-dir transform --profiles-dir transform
 | marts | `mart_revenue_daily` | 日 | 无缺口日期轴、新客/复购、7 日滚动收入 |
 | marts | `mart_customer_rfm` | 客户 | RFM 五分位打分 + 营销分层 |
 | marts | `mart_payment_method_mix` | 月 × 支付方式 | 支付方式金额占比 |
+| marts | `mart_monthly_revenue` | 月 | 完成收入 + 环比增长 |
 
 ## 业务口径
 

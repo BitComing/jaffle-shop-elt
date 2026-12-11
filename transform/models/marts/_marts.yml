@@ -160,3 +160,24 @@ models:
         description: Completed revenue collected through this tender, in dollars.
       - name: amount_share
         description: Share of monthly completed revenue for this tender (0-1).
+  - name: mart_monthly_revenue
+    description: >
+      Monthly completed revenue with month-over-month growth, one row per
+      calendar month in the order fact.
+    columns:
+      - name: month
+        description: First day of the calendar month.
+        data_tests: [unique, not_null]
+      - name: completed_orders
+        description: Completed orders in the month.
+        data_tests: [not_null]
+      - name: revenue_cents
+        description: Completed revenue in integer cents.
+        data_tests: [not_null]
+      - name: revenue
+        description: Completed revenue in dollars.
+        data_tests: [not_null, non_negative_value]
+      - name: previous_month_revenue
+        description: Revenue of the prior month; null for the first month.
+      - name: mom_growth
+        description: Month-over-month growth ratio (0.1 = +10%); null for the first month.

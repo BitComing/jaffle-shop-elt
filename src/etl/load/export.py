@@ -22,6 +22,7 @@ EXPORTED_MODELS = (
     "mart_revenue_daily",
     "mart_customer_rfm",
     "mart_payment_method_mix",
+    "mart_monthly_revenue",
 )
 
 

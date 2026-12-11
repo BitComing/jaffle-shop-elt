@@ -1,6 +1,7 @@
 # Local data & artifacts
 data/
 logs/
+scratch/
 
 # dbt
 transform/target/
